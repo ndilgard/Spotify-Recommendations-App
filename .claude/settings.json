@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/nate/Claude_Code/Projects/Spotify-App/.claude/hooks/python-syntax-check.sh",
+            "statusMessage": "Checking Python syntax..."
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/nate/Claude_Code/Projects/Spotify-App/.claude/hooks/guard-env-read.sh",
+            "statusMessage": "Checking for credential files..."
+          }
+        ]
+      }
+    ]
+  }
+}

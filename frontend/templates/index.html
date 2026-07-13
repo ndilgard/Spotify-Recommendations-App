@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Discovery</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <span class="logo">&#9834;</span>
+      <h1>Music Discovery</h1>
+    </div>
+    <div class="header-right">
+      <span id="user-stats" class="user-stats"></span>
+      <button id="auth-btn" class="btn btn-primary hidden" onclick="window.location='/auth/login'">
+        Connect Spotify
+      </button>
+      <button id="logout-btn" class="btn btn-ghost hidden" onclick="logout()">
+        Disconnect
+      </button>
+    </div>
+  </header>
+
+  <!-- Login screen -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-card">
+      <span class="login-icon">&#9834;</span>
+      <h2>Music Discovery</h2>
+      <p>Get personalized recommendations, create playlists, and discover upcoming concerts — all based on what you actually listen to.</p>
+      <button class="btn btn-primary btn-large" onclick="window.location='/auth/login'">
+        Connect with Spotify
+      </button>
+    </div>
+  </div>
+
+  <!-- Main app -->
+  <main id="app" class="hidden">
+
+    <!-- Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="recommendations">Recommendations</button>
+      <button class="tab" data-tab="artists">Your Artists</button>
+      <button class="tab" data-tab="concerts">Concerts Near You</button>
+      <button class="tab" data-tab="stats">Stats</button>
+    </nav>
+
+    <!-- Recommendations Tab -->
+    <section id="tab-recommendations" class="tab-content active">
+      <div class="section-header">
+        <div>
+          <h2>Recommended For You</h2>
+          <p class="subtitle" id="rec-subtitle">Based on your listening history and library</p>
+        </div>
+        <button class="btn btn-ghost" onclick="loadRecommendations()">&#8635; Refresh</button>
+      </div>
+
+      <div id="rec-loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Analyzing your music taste...</p>
+      </div>
+
+      <div id="rec-content" class="hidden">
+        <div class="playlist-bar">
+          <input id="playlist-name" type="text" placeholder="Name your playlist..." maxlength="100" />
+          <button class="btn btn-primary" onclick="createPlaylist()">+ Save as Playlist</button>
+          <span id="selected-count" class="selected-count">0 tracks selected</span>
+        </div>
+
+        <div id="genre-filters" class="genre-filters"></div>
+
+        <div class="section-label-row">
+          <h3 class="section-label">From Your Saved Albums</h3>
+          <button id="album-view-btn" class="btn btn-ghost btn-small" onclick="toggleAlbumView()">Album View</button>
+        </div>
+        <div id="rec-grid" class="card-grid"></div>
+
+        <h3 class="section-label" id="local-rec-label">From Your Local Collection</h3>
+        <p class="subtitle" id="local-rec-subtitle" style="margin-bottom:14px"></p>
+        <div id="local-playlist-bar" class="playlist-bar hidden">
+          <input id="local-playlist-name" type="text" placeholder="Name your local playlist..." maxlength="100" />
+          <button class="btn btn-primary" onclick="createLocalLibraryPlaylist()">+ Save as Playlist</button>
+        </div>
+        <div id="local-playlist-toast" class="toast hidden">
+          Playlist created! <a id="local-playlist-link" href="#" target="_blank">Open in Spotify &#8599;</a>
+        </div>
+        <div id="local-rec-grid" class="card-grid"></div>
+
+        <!-- Your Recordings (Hemlok) -->
+        <div id="hemlok-section" class="hidden">
+          <h3 class="section-label">Your Recordings</h3>
+          <p class="subtitle" style="margin-bottom:14px">Hemlok demos, jams, and recordings from your local archive</p>
+          <div id="hemlok-content"></div>
+        </div>
+
+        <h3 class="section-label">Discover Something New</h3>
+        <p class="subtitle" id="discovery-subtitle" style="margin-bottom:14px">Genres outside your usual listening — a different sample every refresh</p>
+        <div id="discovery-playlist-bar" class="playlist-bar hidden">
+          <input id="discovery-playlist-name" type="text" placeholder="Name your discovery playlist..." maxlength="100" />
+          <button class="btn btn-primary" onclick="createDiscoveryPlaylist()">+ Save as Playlist</button>
+        </div>
+        <div id="discovery-grid" class="card-grid"></div>
+        <div id="discovery-toast" class="toast hidden">
+          Discovery playlist created! <a id="discovery-playlist-link" href="#" target="_blank">Open in Spotify &#8599;</a>
+        </div>
+
+        <!-- Playlist History -->
+        <div id="playlists-section">
+          <h3 class="section-label">Your Playlists</h3>
+          <div id="playlists-loading" class="subtitle" style="padding:12px 0">Loading playlists...</div>
+          <div id="playlists-grid" class="playlists-grid hidden"></div>
+        </div>
+      </div>
+
+      <div id="rec-error" class="error-state hidden">
+        <p>Could not load recommendations. <a href="#" onclick="loadRecommendations()">Try again</a></p>
+      </div>
+
+      <!-- Playlist success toast -->
+      <div id="playlist-toast" class="toast hidden">
+        Playlist created! <a id="playlist-link" href="#" target="_blank">Open in Spotify &#8599;</a>
+      </div>
+    </section>
+
+    <!-- Artists Tab -->
+    <section id="tab-artists" class="tab-content hidden">
+      <div class="section-header">
+        <div>
+          <h2>Your Top Artists</h2>
+          <p class="subtitle">Across short, medium, and long-term listening</p>
+        </div>
+        <button class="btn btn-ghost" onclick="loadRecommendations()">&#8635; Refresh</button>
+      </div>
+
+      <div id="artists-loading" class="loading-state hidden">
+        <div class="spinner"></div>
+        <p>Loading your artists...</p>
+      </div>
+
+      <div id="artists-grid" class="card-grid artists-grid"></div>
+    </section>
+
+    <!-- Concerts Tab -->
+    <section id="tab-concerts" class="tab-content hidden">
+      <div class="section-header">
+        <div>
+          <h2>Upcoming Concerts Near You</h2>
+          <p class="subtitle">Within 50 miles of Mansfield, MA &mdash; from Ticketmaster &amp; Bandsintown</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn btn-ghost" id="check-new-btn" onclick="checkNewConcerts()">&#9654; Check for New</button>
+          <button class="btn btn-ghost" onclick="loadConcerts()">&#8635; Refresh</button>
+        </div>
+      </div>
+
+      <div id="check-new-result" class="check-new-result hidden"></div>
+
+      <div id="concerts-loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Checking for concerts from your top artists...</p>
+      </div>
+
+      <div id="concerts-content" class="hidden">
+        <p class="subtitle" id="concerts-subtitle"></p>
+        <p class="subtitle" id="concerts-source-subtitle" style="margin-top:4px"></p>
+        <div id="concerts-list"></div>
+      </div>
+
+      <div id="concerts-empty" class="empty-state hidden">
+        <p>No upcoming concerts found near Mansfield, MA for your top artists right now.</p>
+        <p class="subtitle">Check back soon &mdash; tours get announced all the time.</p>
+      </div>
+
+      <div id="concerts-error" class="error-state hidden">
+        <p>Could not load concerts. <a href="#" onclick="loadConcerts()">Try again</a></p>
+      </div>
+    </section>
+
+    <!-- Stats Tab -->
+    <section id="tab-stats" class="tab-content hidden">
+      <div class="section-header">
+        <div>
+          <h2>Your Listening Stats</h2>
+          <p class="subtitle">Genre breakdown and taste evolution across time</p>
+        </div>
+        <button class="btn btn-ghost" onclick="loadStats()">&#8635; Refresh</button>
+      </div>
+
+      <div id="stats-loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Crunching your listening data...</p>
+      </div>
+
+      <div id="stats-content" class="hidden">
+        <!-- Genre breakdown -->
+        <h3 class="section-label">Genre Breakdown</h3>
+        <p class="subtitle" style="margin-bottom:16px">Based on your top 50 artists across all time</p>
+        <div id="stats-genres"></div>
+
+        <!-- Listening eras -->
+        <h3 class="section-label" style="margin-top:36px">Your Listening Eras</h3>
+        <p class="subtitle" style="margin-bottom:16px">How your taste compares across the last 4 weeks, 6 months, and all time</p>
+        <div id="stats-eras" class="stats-eras"></div>
+
+        <!-- Top recent tracks -->
+        <h3 class="section-label" style="margin-top:36px">Top Tracks Right Now</h3>
+        <p class="subtitle" style="margin-bottom:16px">Your most-played tracks in the last 4 weeks</p>
+        <div id="stats-tracks" class="stats-track-list"></div>
+      </div>
+
+      <div id="stats-error" class="error-state hidden">
+        <p>Could not load stats. <a href="#" onclick="loadStats()">Try again</a></p>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
